@@ -1,1 +1,4 @@
-{"tag_name": "v0.3.140-beta", "body": "Beta-версия с профилями Space-WG из каталога подписки."}
+{
+  "tag_name": "v0.3.141-beta",
+  "body": "Бета-версия Space-WG с проверенными бинарниками для aarch64, armv7 и mipsel."
+}
