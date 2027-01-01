@@ -3,7 +3,7 @@
 # Usage: wget -qO- https://raw.githubusercontent.com/space-link-network/router/main/install.sh | sh
 set -eu
 
-VERSION="0.3.137"
+VERSION="0.3.142"
 # Each stable release publishes assets under its versioned GitHub Release URL.
 RELEASE_BASE="${RELEASE_BASE:-https://github.com/space-link-network/router/releases/download/v${VERSION}}"
 CLOUD_API="${CLOUD_API:-https://api.space-link.app/api/v1}"
@@ -1208,6 +1208,24 @@ install_binary() {
   chmod 0755 "$BIN_PATH.new"
   mv "$BIN_PATH.new" "$BIN_PATH"
   ok "$BIN_PATH"
+}
+
+install_space_wg() {
+  space_wg_asset="space-wg-$ARCH"
+  space_wg_sums="$INSTALL_TMP_DIR/space-wg-SHA256SUMS"
+  fetch "$RELEASE_BASE/SHA256SUMS" "$space_wg_sums" 2>/dev/null || return 0
+  space_wg_digest=$(awk -v file="$space_wg_asset" '$2 == file { print $1 }' "$space_wg_sums")
+  [ -n "$space_wg_digest" ] || return 0
+  [ "${#space_wg_digest}" -eq 64 ] || die "Некорректная контрольная сумма Space-WG"
+  mkdir -p "$INSTALL_DIR"
+  step "Загрузка Space-WG ($ARCH)"
+  fetch "$RELEASE_BASE/$space_wg_asset" "$INSTALL_DIR/space-wg.new" || die "Не удалось скачать Space-WG"
+  printf '%s  %s\n' "$space_wg_digest" "$INSTALL_DIR/space-wg.new" | sha256sum -c - >/dev/null \
+    || die "Контрольная сумма Space-WG не совпала"
+  chmod 0755 "$INSTALL_DIR/space-wg.new"
+  "$INSTALL_DIR/space-wg.new" --space-wg-version >/dev/null || die "Сборка Space-WG не запускается"
+  mv "$INSTALL_DIR/space-wg.new" "$INSTALL_DIR/space-wg"
+  ok "$INSTALL_DIR/space-wg"
 }
 
 install_ui() {
@@ -3602,6 +3620,7 @@ ensure_dnsmasq_alive
 install_packages
 migrate_from_xray
 install_binary
+install_space_wg
 install_ui
 install_rules
 begin_update_transaction
